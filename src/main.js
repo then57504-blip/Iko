@@ -1,7 +1,8 @@
-// src/main.js
 import { personalidad } from "./personalidad.js";
 import { iniciarMemoria } from "./memoria.js";
+import { entrenarClasificador } from "./entrenar.js";
 import { responder } from "./chat.js";
+import { exportarAprendizaje } from "./exportar.js";
 
 const $mensajes = document.getElementById("mensajes");
 const $formulario = document.getElementById("formulario");
@@ -9,6 +10,7 @@ const $entrada = document.getElementById("entrada");
 const $enviar = document.getElementById("enviar");
 const $estado = document.getElementById("estado");
 const $nombre = document.getElementById("nombre");
+const $exportar = document.getElementById("exportar");
 
 let memoria = null;
 
@@ -30,7 +32,16 @@ async function iniciar() {
   $nombre.textContent = personalidad.nombre;
   bloquear(true);
   try {
+    $estado.textContent = "Cargando...";
     memoria = await iniciarMemoria("conocimiento.json");
+
+    $estado.textContent = "Entrenando...";
+    memoria.clasificador = await entrenarClasificador({
+      alProgreso: (p) => {
+        $estado.textContent = "Entrenando " + Math.round(p * 100) + "%";
+      }
+    });
+
     $estado.textContent = "Lista";
     agregarMensaje(personalidad.saludo, "ia");
     bloquear(false);
@@ -38,7 +49,7 @@ async function iniciar() {
   } catch (error) {
     console.error(error);
     $estado.textContent = "Error";
-    agregarMensaje("No pude cargar mi conocimiento: " + error.message, "ia");
+    agregarMensaje("No pude iniciar: " + error.message, "ia");
   }
 }
 
@@ -61,6 +72,16 @@ $formulario.addEventListener("submit", async (evento) => {
 
   bloquear(false);
   $entrada.focus();
+});
+
+$exportar.addEventListener("click", async () => {
+  if (!memoria) return;
+  const r = await exportarAprendizaje(memoria);
+  agregarMensaje(
+    "Descargué conocimiento.json (" + r.entradas + " entradas) y observacion.json. " +
+      "Súbelos a tu repositorio en GitHub para que queden guardados.",
+    "ia"
+  );
 });
 
 iniciar();
