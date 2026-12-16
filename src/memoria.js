@@ -1,6 +1,9 @@
 import { tokenizar } from "./tokenizador.js";
+import { leer, guardar, borrar } from "./almacen.js";
 
-function crearMemoria(entradas) {
+const CLAVE = "nana_aprendido";
+
+function indexar(entradas) {
   const documentos = entradas.map((e) =>
     tokenizar([e.pregunta, ...(e.palabras || [])].join(" "))
   );
@@ -40,21 +43,41 @@ function crearMemoria(entradas) {
     return punto / (a.norma * b.norma);
   }
 
-  function buscar(texto, k = 3) {
-    const consulta = vectorizar(tokenizar(texto));
-    return vectores
-      .map((vec, i) => ({ entrada: entradas[i], puntaje: similitud(consulta, vec) }))
-      .filter((r) => r.puntaje > 0)
-      .sort((x, y) => y.puntaje - x.puntaje)
-      .slice(0, k);
-  }
-
-  return { entradas, buscar };
+  return {
+    buscar(texto, k = 3) {
+      const consulta = vectorizar(tokenizar(texto));
+      return vectores
+        .map((vec, i) => ({ entrada: entradas[i], puntaje: similitud(consulta, vec) }))
+        .filter((r) => r.puntaje > 0)
+        .sort((x, y) => y.puntaje - x.puntaje)
+        .slice(0, k);
+    }
+  };
 }
 
 export async function iniciarMemoria(ruta) {
   const respuesta = await fetch(ruta);
   if (!respuesta.ok) throw new Error("No se pudo leer " + ruta);
-  const entradas = await respuesta.json();
-  return crearMemoria(entradas);
+  const base = await respuesta.json();
+
+  let aprendido = leer(CLAVE, []);
+  let indice = indexar([...base, ...aprendido]);
+
+  return {
+    buscar: (texto, k) => indice.buscar(texto, k),
+
+    agregar(entrada) {
+      aprendido.push(entrada);
+      guardar(CLAVE, aprendido);
+      indice = indexar([...base, ...aprendido]);
+    },
+
+    olvidarAprendido() {
+      aprendido = [];
+      borrar(CLAVE);
+      indice = indexar(base);
+    },
+
+    cantidadAprendida: () => aprendido.length
+  };
 }
