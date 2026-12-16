@@ -3,6 +3,7 @@ import { respuestas } from "./datos.js";
 import { contexto } from "./contexto.js";
 import { normalizar, tokenizar } from "./tokenizador.js";
 import { extraerPalabra, definir } from "./diccionario.js";
+import { esConsultaInformativa, buscarEnWikipedia } from "./wikipedia.js";
 
 const UMBRAL_MEMORIA = 0.2;
 const UMBRAL_INTENCION = 0.7;
@@ -69,6 +70,12 @@ async function decidir(texto, memoria) {
       }
       return elegir(respuestas[intencion]);
     }
+  }
+
+  // 6.5 Buscar en Wikipedia si parece una pregunta de información
+  if (esConsultaInformativa(texto)) {
+    const wiki = await buscarEnWikipedia(texto);
+    if (wiki) return wiki;
   }
 
   // 7. No sabe: pide que le enseñes
