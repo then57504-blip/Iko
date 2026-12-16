@@ -1,35 +1,66 @@
-import { Red } from "./cerebro.js";
-import { entrenar } from "./entrenar.js";
-import { xor } from "./datos.js";
+// src/main.js
+import { personalidad } from "./personalidad.js";
+import { iniciarMemoria } from "./memoria.js";
+import { responder } from "./chat.js";
 
-const salida = document.getElementById("salida");
-const escribir = t => { salida.textContent += "\n" + t; };
+const $mensajes = document.getElementById("mensajes");
+const $formulario = document.getElementById("formulario");
+const $entrada = document.getElementById("entrada");
+const $enviar = document.getElementById("enviar");
+const $estado = document.getElementById("estado");
+const $nombre = document.getElementById("nombre");
 
-let red = new Red([2, 8, 8, 1], { activacion: "tanh", tasa: 0.1 });
+let memoria = null;
 
-document.getElementById("btnEntrenar").onclick = () => {
-  salida.textContent = "Entrenando...";
-  setTimeout(() => {
-    entrenar(red, xor, 5000, (e, err) =>
-      escribir("Época " + e + " | error " + err.toFixed(5)));
-    escribir("Listo.");
-  }, 50);
-};
-
-document.getElementById("btnProbar").onclick = () => {
-  const a = Number(document.getElementById("entradaA").value);
-  const b = Number(document.getElementById("entradaB").value);
-  const r = red.predecir([a, b])[0];
-  escribir("[" + a + ", " + b + "] -> " + r.toFixed(3) + " (" + Math.round(r) + ")");
-};
-
-document.getElementById("btnGuardar").onclick = () => {
-  localStorage.setItem("cerebro", red.guardar());
-  escribir("Cerebro guardado en el navegador.");
-};
-
-const guardado = localStorage.getItem("cerebro");
-if (guardado) {
-  red = Red.cargar(guardado);
-  escribir("Cerebro cargado.");
+function agregarMensaje(texto, tipo) {
+  const div = document.createElement("div");
+  div.className = "msg " + tipo;
+  div.textContent = texto;
+  $mensajes.appendChild(div);
+  $mensajes.scrollTop = $mensajes.scrollHeight;
+  return div;
 }
+
+function bloquear(valor) {
+  $entrada.disabled = valor;
+  $enviar.disabled = valor;
+}
+
+async function iniciar() {
+  $nombre.textContent = personalidad.nombre;
+  bloquear(true);
+  try {
+    memoria = await iniciarMemoria("conocimiento.json");
+    $estado.textContent = "Lista";
+    agregarMensaje(personalidad.saludo, "ia");
+    bloquear(false);
+    $entrada.focus();
+  } catch (error) {
+    console.error(error);
+    $estado.textContent = "Error";
+    agregarMensaje("No pude cargar mi conocimiento: " + error.message, "ia");
+  }
+}
+
+$formulario.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const texto = $entrada.value.trim();
+  if (!texto || !memoria) return;
+
+  agregarMensaje(texto, "usuario");
+  $entrada.value = "";
+  bloquear(true);
+
+  const burbuja = agregarMensaje("...", "ia");
+  try {
+    burbuja.textContent = await responder(texto, memoria);
+  } catch (error) {
+    console.error(error);
+    burbuja.textContent = "Algo salió mal: " + error.message;
+  }
+
+  bloquear(false);
+  $entrada.focus();
+});
+
+iniciar();
