@@ -5,29 +5,81 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mi IA</title>
   <style>
-    body { font-family: sans-serif; background: #111; color: #eee;
-           max-width: 480px; margin: 0 auto; padding: 16px; }
-    button { padding: 10px 14px; margin: 4px 0; border: 0;
-             border-radius: 8px; background: #3b82f6; color: #fff; font-size: 1rem; }
-    input { width: 60px; padding: 8px; margin-right: 6px; font-size: 1rem; }
-    pre { background: #222; padding: 10px; border-radius: 8px;
-          min-height: 120px; white-space: pre-wrap; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+    }
+    header {
+      padding: 14px 16px;
+      background: #1e293b;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #estado { font-size: 12px; font-weight: 400; color: #94a3b8; }
+    #mensajes {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .usuario { align-self: flex-end; background: #2563eb; color: #fff; }
+    .ia { align-self: flex-start; background: #1e293b; }
+    #formulario {
+      display: flex;
+      gap: 8px;
+      padding: 10px;
+      background: #1e293b;
+    }
+    #entrada {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 16px;
+    }
+    #enviar {
+      padding: 0 18px;
+      border: none;
+      border-radius: 12px;
+      background: #2563eb;
+      color: #fff;
+      font-size: 16px;
+    }
+    #enviar:disabled { opacity: 0.5; }
   </style>
 </head>
 <body>
-  <h1>Mi IA</h1>
+  <header>
+    <span id="nombre">Mi IA</span>
+    <span id="estado">Cargando...</span>
+  </header>
 
-  <h3>1. Entrenar</h3>
-  <button id="btnEntrenar">Entrenar la red</button>
-  <button id="btnGuardar">Guardar cerebro</button>
+  <main id="mensajes"></main>
 
-  <h3>2. Probar</h3>
-  <input id="entradaA" type="number" min="0" max="1" step="1" value="0">
-  <input id="entradaB" type="number" min="0" max="1" step="1" value="1">
-  <button id="btnProbar">Probar</button>
-
-  <h3>Resultados</h3>
-  <pre id="salida">Esperando...</pre>
+  <form id="formulario" autocomplete="off">
+    <input id="entrada" type="text" placeholder="Escribe un mensaje..." required>
+    <button id="enviar" type="submit">Enviar</button>
+  </form>
 
   <script type="module" src="src/main.js"></script>
 </body>
